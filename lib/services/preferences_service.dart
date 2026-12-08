@@ -11,10 +11,16 @@ class PreferencesService {
   static const _kEmergencyHelpline = 'emergency_helpline';
   static const _kIotAutoSos = 'iot_auto_sos';
   static const _kLastIotDeviceId = 'last_iot_device_id';
+  static const _kFakeCallerName = 'fake_caller_name';
+  static const _kFakeCallerNumber = 'fake_caller_number';
+  static const _kFirebaseDbUrl = 'firebase_db_url';
+  static const _kInactivityMinutes = 'inactivity_minutes';
 
   static const defaultSosMessage =
       'EMERGENCY SOS! I feel unsafe and need immediate help. My live location:';
   static const defaultHelpline = '112';
+  static const defaultFakeCallerName = 'Mom';
+  static const defaultFakeCallerNumber = '+91 98765 43210';
 
   SharedPreferences? _prefs;
 
@@ -70,4 +76,33 @@ class PreferencesService {
       await store.setString(_kLastIotDeviceId, deviceId);
     }
   }
+
+  Future<String> getFakeCallerName() async =>
+      (await _store).getString(_kFakeCallerName) ?? defaultFakeCallerName;
+
+  Future<void> setFakeCallerName(String value) async => (await _store)
+      .setString(_kFakeCallerName, value.trim().isEmpty ? defaultFakeCallerName : value.trim());
+
+  Future<String> getFakeCallerNumber() async =>
+      (await _store).getString(_kFakeCallerNumber) ?? defaultFakeCallerNumber;
+
+  Future<void> setFakeCallerNumber(String value) async => (await _store)
+      .setString(_kFakeCallerNumber, value.trim().isEmpty ? defaultFakeCallerNumber : value.trim());
+
+  Future<String> getFirebaseDbUrl() async =>
+      (await _store).getString(_kFirebaseDbUrl) ?? '';
+
+  Future<void> setFirebaseDbUrl(String value) async {
+    var clean = value.trim();
+    while (clean.endsWith('/')) {
+      clean = clean.substring(0, clean.length - 1);
+    }
+    await (await _store).setString(_kFirebaseDbUrl, clean);
+  }
+
+  Future<int> getInactivityMinutes() async =>
+      (await _store).getInt(_kInactivityMinutes) ?? 3;
+
+  Future<void> setInactivityMinutes(int minutes) async =>
+      (await _store).setInt(_kInactivityMinutes, minutes.clamp(0, 30));
 }

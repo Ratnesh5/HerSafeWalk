@@ -3,7 +3,8 @@ enum SosTriggerSource {
   iotButton('iot_button', 'IoT Panic Button'),
   iotFall('iot_fall', 'IoT Fall / Impact Detected'),
   iotShake('iot_shake', 'IoT Shake Gesture'),
-  walkTimer('walk_timer', 'Safe Walk Timer Expired');
+  walkTimer('walk_timer', 'Safe Walk Timer Expired'),
+  inactivityAlert('inactivity_alert', 'Inactivity Check Unanswered');
 
   final String code;
   final String label;

@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/location_point.dart';
 import '../models/sos_event.dart';
 import '../models/trusted_contact.dart';
+import 'cloud_tracking_service.dart';
 import 'database_service.dart';
 import 'location_service.dart';
 import 'notification_service.dart';
@@ -48,8 +49,22 @@ class SosService {
             : 'Location unavailable');
 
     final mapLink = location?.googleMapsUrl ?? 'Location unavailable';
+    String? liveUrl;
+    if (location != null) {
+      final synced = await CloudTrackingService.instance.pushUpdate(
+        point: location,
+        recentTrail: [location],
+        isTracking: true,
+        isSos: true,
+      );
+      if (synced) {
+        liveUrl = await CloudTrackingService.instance.getShareableTrackingUrl();
+      }
+    }
+
+    final liveSuffix = liveUrl != null ? ' | Live Track: $liveUrl' : '';
     final fullMessage =
-        '$prefix $mapLink | Address: $address | From: $userName (${source.label})';
+        '$prefix $mapLink$liveSuffix | Address: $address | From: $userName (${source.label})';
 
     var sentCount = 0;
     var usedFallback = false;

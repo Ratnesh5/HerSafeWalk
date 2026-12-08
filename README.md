@@ -7,7 +7,9 @@
 - **One-Tap & Long-Press SOS Alerts**: Tap for a configurable countdown (cancelable) or long-press for instant SOS dispatch.
 - **Native Android Direct SMS + Fallback Composer**: Sends GPS coordinates, Google Maps link, and street address directly via Android `SmsManager` (`MainActivity.kt` MethodChannel), with automatic fallback to the SMS composer if `SEND_SMS` is not granted.
 - **Real-Time Location Tracking & Live Map**: Continuous GPS route tracking rendered on an OpenStreetMap (`flutter_map`) with route polyline and one-tap link copy.
-- **Safe Walk Check-In Timer**: Set a 5, 10, 15, or 30-minute walk timer; if you don't tap **"I'm Safe"** before it expires, SOS is triggered automatically.
+- **Safe Walk Check-In & Inactivity Monitor**: Set a 5, 10, 15, or 30-minute walk timer; additionally, an inactivity check prompts *"Are you okay?"* if you stop moving for too long and triggers SOS if unanswered.
+- **Fake Incoming Call**: Trigger an instant or delayed (5s/15s/30s) realistic incoming call with system ringtone and vibration to safely exit uncomfortable situations.
+- **Smarter Live Map & Hybrid Cloud Sync**: Displays nearby **Police Stations & Hospitals** (via OpenStreetMap Overpass API with offline caching) with one-tap directions, plus optional **Firebase Realtime Database** live location sharing viewed via `docs/live_tracker.html` alongside automatic offline SMS fallback.
 - **Trusted Contacts (SQLite + Phonebook Import)**: Store emergency contacts locally with primary contact designation and quick-call support.
 - **IoT Wearable Integration (ESP32 BLE + Built-In Simulator)**:
   - Connects to an ESP32 BLE wearable (`HerSafeWalk Band`) for hardware panic button (`SOS_BTN`) and fall/impact (`SOS_FALL`) triggers.
@@ -21,6 +23,8 @@ HerSafeWalk/
 ├── android/app/src/main/
 │   ├── AndroidManifest.xml
 │   └── kotlin/com/hersafewalk/app/MainActivity.kt
+├── docs/
+│   └── live_tracker.html
 ├── iot_firmware/hersafewalk_ble_sos/
 │   └── hersafewalk_ble_sos.ino
 ├── lib/

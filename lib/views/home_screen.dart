@@ -38,6 +38,54 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  void _showFakeCallSheet(BuildContext context, SafetyProvider provider) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Fake Incoming Call (${provider.fakeCallerName})',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Trigger a realistic ringing call screen immediately or after a short delay.',
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                FilledButton.icon(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    provider.scheduleFakeCall(0);
+                  },
+                  icon: const Icon(Icons.ring_volume),
+                  label: const Text('Ring Now'),
+                ),
+                ...[5, 15, 30].map((secs) {
+                  return FilledButton.tonal(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      provider.scheduleFakeCall(secs);
+                    },
+                    child: Text('In ${secs}s'),
+                  );
+                }),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _showSafeWalkTimerSheet(BuildContext context, SafetyProvider provider) {
     showModalBottomSheet<void>(
       context: context,
@@ -183,6 +231,50 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
 
+        if (provider.isInactivityPromptActive) ...[
+          const SizedBox(height: 8),
+          Card(
+            color: const Color(0xFFFFEBEE),
+            child: ListTile(
+              leading: const Icon(Icons.health_and_safety,
+                  color: Color(0xFFD92D58)),
+              title: Text(
+                'Are you okay? (${provider.inactivityResponseRemaining}s)',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              subtitle: const Text(
+                'No movement detected during Live Walk. Confirm to cancel SOS.',
+              ),
+              trailing: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF0F9D8A),
+                ),
+                onPressed: provider.acknowledgeInactivityPrompt,
+                child: const Text("I'm Okay"),
+              ),
+            ),
+          ),
+        ],
+
+        if (provider.isFakeCallScheduled) ...[
+          const SizedBox(height: 8),
+          Card(
+            color: const Color(0xFFE8EEF9),
+            child: ListTile(
+              leading: const Icon(Icons.phone_callback, color: Color(0xFF1D4ED8)),
+              title: Text(
+                'Fake Call in ${provider.fakeCallDelayRemaining}s',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              subtitle: Text('Caller: ${provider.fakeCallerName}'),
+              trailing: TextButton(
+                onPressed: provider.cancelScheduledFakeCall,
+                child: const Text('Cancel'),
+              ),
+            ),
+          ),
+        ],
+
         const SizedBox(height: 16),
 
         // Main SOS Button
@@ -291,7 +383,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         label: const Text('Call Help'),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () =>
@@ -301,6 +393,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _showFakeCallSheet(context, provider),
+                    icon: const Icon(Icons.ring_volume_outlined),
+                    label: Text(
+                      'Fake Incoming Call (${provider.fakeCallerName})',
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 SizedBox(

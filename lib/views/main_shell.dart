@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/safety_provider.dart';
 import 'contacts_screen.dart';
+import 'fake_call_screen.dart';
 import 'home_screen.dart';
 import 'iot_device_screen.dart';
 import 'live_map_screen.dart';
@@ -18,6 +21,31 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _selectedIndex = 0;
   final Set<int> _visitedTabs = {0};
+  StreamSubscription<void>? _fakeCallSub;
+
+  @override
+  void initState() {
+    super.initState();
+    final provider = context.read<SafetyProvider>();
+    _fakeCallSub = provider.fakeCallTriggerStream.listen((_) {
+      if (!mounted) return;
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => FakeCallScreen(
+            callerName: provider.fakeCallerName,
+            callerNumber: provider.fakeCallerNumber,
+          ),
+        ),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _fakeCallSub?.cancel();
+    super.dispose();
+  }
 
   Widget _buildTab(int index) {
     if (!_visitedTabs.contains(index)) {

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HerSafeWalk — Live Safety Tracker</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #fdf8fa; color: #1f2937; display: flex; flex-direction: column; height: 100vh; }
+    header { padding: 12px 16px; background: #fff; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .brand { font-weight: 700; font-size: 1.05rem; color: #d92d58; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .badge-live { background: #e6f6f3; color: #0f9d8a; }
+    .badge-sos { background: #fde8ec; color: #d92d58; }
+    .badge-ended { background: #f3f4f6; color: #6b7280; }
+    #map { flex: 1; width: 100%; }
+    footer { padding: 12px 16px; background: #fff; border-top: 1px solid #e5e7eb; font-size: 0.9rem; line-height: 1.4; }
+    .meta { color: #6b7280; font-size: 0.8rem; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">HerSafeWalk Live Tracker</div>
+    <span id="statusBadge" class="badge badge-ended">Connecting...</span>
+  </header>
+  <div id="map"></div>
+  <footer>
+    <div id="infoPrimary">Waiting for session parameters...</div>
+    <div id="infoMeta" class="meta"></div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const dbUrl = (params.get('db') || '').replace(/\/+$/, '');
+    const session = params.get('session') || '';
+    const statusBadge = document.getElementById('statusBadge');
+    const infoPrimary = document.getElementById('infoPrimary');
+    const infoMeta = document.getElementById('infoMeta');
+
+    const map = L.map('map').setView([28.6139, 77.2090], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    let marker = null;
+    let polyline = null;
+
+    function isValidFirebaseUrl(url) {
+      try {
+        const parsed = new URL(url);
+        return parsed.protocol === 'https:' &&
+          (parsed.hostname.endsWith('.firebaseio.com') ||
+           parsed.hostname.endsWith('.firebasedatabase.app'));
+      } catch {
+        return false;
+      }
+    }
+
+    async function poll() {
+      if (!isValidFirebaseUrl(dbUrl) || !/^[a-zA-Z0-9_-]+$/.test(session)) {
+        statusBadge.textContent = 'Invalid Link';
+        infoPrimary.textContent = 'Missing or invalid live tracking session URL.';
+        return;
+      }
+
+      try {
+        const res = await fetch(`${dbUrl}/hersafewalk_sessions/${session}.json`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!data || typeof data.latitude !== 'number' || typeof data.longitude !== 'number') {
+          statusBadge.textContent = 'Waiting';
+          infoPrimary.textContent = 'Waiting for location updates from device...';
+          return;
+        }
+
+        const pos = [data.latitude, data.longitude];
+        if (!marker) {
+          marker = L.marker(pos).addTo(map);
+          map.setView(pos, 16);
+        } else {
+          marker.setLatLng(pos);
+          map.panTo(pos);
+        }
+
+        if (Array.isArray(data.trail) && data.trail.length >= 2) {
+          if (!polyline) {
+            polyline = L.polyline(data.trail, { color: '#0f9d8a', weight: 4 }).addTo(map);
+          } else {
+            polyline.setLatLngs(data.trail);
+          }
+        }
+
+        if (data.isSos) {
+          statusBadge.className = 'badge badge-sos';
+          statusBadge.textContent = 'SOS ACTIVE';
+        } else if (data.isTracking) {
+          statusBadge.className = 'badge badge-live';
+          statusBadge.textContent = 'LIVE WALK';
+        } else {
+          statusBadge.className = 'badge badge-ended';
+          statusBadge.textContent = 'WALK ENDED';
+        }
+
+        const name = data.userName || 'HerSafeWalk User';
+        const addr = data.address ? ` — ${data.address}` : '';
+        infoPrimary.textContent = `${name}: ${data.latitude.toFixed(5)}, ${data.longitude.toFixed(5)}${addr}`;
+        infoMeta.textContent = `Updated: ${data.updatedAt || 'just now'} • Accuracy: ${Math.round(data.accuracy || 0)}m`;
+      } catch (err) {
+        statusBadge.className = 'badge badge-ended';
+        statusBadge.textContent = 'Offline';
+        infoMeta.textContent = 'Unable to reach tracking endpoint; retrying...';
+      }
+    }
+
+    poll();
+    setInterval(poll, 4000);
+  </script>
+</body>
+</html>
